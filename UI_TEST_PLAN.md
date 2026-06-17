@@ -48,6 +48,14 @@ The UI is organized into these sections:
 - Columns: ID, Source, Metric, Value, Timestamp
 - Shows last 100 events
 
+### Screenshots of UI
+### Full page with Rule configration, Event Feed, and Alert Feed
+<img width="1593" height="968" alt="page1" src="https://github.com/user-attachments/assets/9053020d-2a9b-4820-816e-f1bd0961951d" />
+<img width="1589" height="966" alt="page2" src="https://github.com/user-attachments/assets/52ae3a92-d12c-44a3-961d-7f404db3a293" />
+
+### Edit rule modal
+<img width="1591" height="967" alt="edit" src="https://github.com/user-attachments/assets/0e8c3375-882f-4623-a148-46b0fb071c4e" />
+
 ---
 
 ## Test Scenarios
