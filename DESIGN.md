@@ -12,7 +12,6 @@ Build a real-time alert system that consumes a stream of SSE events, evaluates e
 - Allow users to configure alert rules with filters, thresholds, and cooldown periods
 - Evaluate every event against all enabled rules
 - Trigger alerts when conditions are met, with per-rule cooldown deduplication
-- Persist rules, events, and alerts to survive restarts
 - Provide a real-time UI showing events and alerts as they happen
 - Handle malformed input gracefully (log, count, skip without crashing)
 
@@ -67,17 +66,47 @@ RuleEngine.evaluate(event, rules)
             |---> Save to DB + Broadcast to UI
 ```
 
-### Connection Architecture Considerations
+### High Level Design Consideration
 
-**Initial thought**: Client opens SSE connection directly with upstream server. Upstream sends events back to client; client receives each event and sends HTTP requests to our server to parse and trigger alerts.
+Two approaches were considered for how to establish connection to upstream SSE server.
 
-**Final approach**: Two SSE connections in a pipeline:
+#### Initial Thought: Client as the SSE Consumer
 
 ```
-Client <--SSE--> Alert Server <--SSE--> Upstream SSE Server
+Upstream SSE --SSE--> Client <--WebSocket--> Server -> DB
 ```
 
-The alert server sits in the middle — it ingests from the upstream SSE source, processes events (validation, rule evaluation, cooldown checks), then pushes both raw events and generated alerts to the UI over a single SSE connection. This centralizes business logic on the server and keeps the client thin.
+The browser connects directly to the upstream SSE server, receives events, then forwards them to our backend via WebSocket for processing; the backend then emits events/alerts back when done.
+
+**Pros:**
+- Simpler server: no upstream SSE connection management
+- Single real-time protocol between client and server
+
+**Cons:**
+- Client handles everything (consumption, forwarding, reconnects, buffering, protocol bridging), which is not ideal since processing logic should lie in server
+
+#### Final Decision: Server as the SSE events consumer and SSE Proxy
+
+```
+Upstream SSE --SSE--> Server --SSE--> Client
+                         ↓
+                         DB
+```
+
+The server sits in the middle — it ingests from the upstream SSE source, processes events (validation, rule evaluation, cooldown checks), persists to the database immediately, then pushes both raw events and generated alerts to the UI over a single SSE connection.
+
+**Pros:**
+- Server owns consumption and persistence
+- Client disconnects don't affect upstream ingestion
+- Single protocol (SSE) end-to-end
+- Client remains thin: just displays data
+
+**Cons:**
+- Complexity: server manages two concurrent SSE connections
+- Reconnection logic needed for upstream drops
+- Scalability: when number of clients increase, more SSE connections need to be kept open at the same time, potentially causing memory pressure on the server
+
+**Why this design:** It keeps UI/logic decoupled — the client only handles view and rendering, while the backend owns all SSE consumption and processing logic. Even though we might face scalability issues with concurrent open connections, at this low-volume scale I think we're fine with this trade-off. Additionally, SSE is slightly simpler to manage than WebSocket since we only need one-directional streaming rather than bi-directional communication.
 
 ## Data Model
 
@@ -182,11 +211,14 @@ If no previous alert exists, or if `now - lastTriggeredAt >= cooldownSeconds * 1
 
 Invalid JSON or events failing the schema are logged, counted (`/api/status` → `badEventCount`), and skipped without interrupting the stream. The upstream client reconnects with exponential backoff using `Last-Event-ID`.
 
+## Optional Extension Done
+
+* Edit existing rule via modal popup
+* Persist rules, events, and alerts in SQLite (via `node:sqlite`)
+
 ## Limitations
 
-- No authentication/authorization
 - **SQLite is single-file, single-writer (sufficient for this scale)**. To extend this to a real production-level system, a more scalable option like PostgreSQL or MySQL with dedicated database servers would be preferable for handling concurrent writes, horizontal scaling, and high availability.
-- EventSource auto-reconnects but UI shows "connecting" during retry
 - **Malformed events are not displayed in the Event Feed**. Currently, they only increment a counter shown as stats in the top-right corner (alongside event count and alert count). I'm thinking of adding an separte audit log section for those malformed/errored events where engineers can view and triage these to determine whether issues are permanent (schema mismatch) or transient (network corruption).
 - **Observability**: Currently logs are only visible in local development, within terminal. To make this production-level, prefer implementing a standalone Logger service that sends logs to Sentry or Grafana Loki for long-term debugging and monitoring.
 - **Event/Alert feeds don't distinguish between upstream servers**: Even though the UI allows configuring a different SSE upstream URL, the event and alert feeds show data from all upstream sources combined (stored in the same SQLite tables). Given more time, the data model could be extended to track which upstream server each event/alert came from, and filter views accordingly.
