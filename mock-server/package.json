@@ -1,0 +1,10 @@
+{
+  "name": "uipath-alert-mock-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Standalone mock SSE server for local testing of the alert system",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  }
+}

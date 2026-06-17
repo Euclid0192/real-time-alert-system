@@ -1,0 +1,22 @@
+node_modules/
+dist/
+build/
+*.log
+
+# Vite
+.vite/
+*.local
+
+# Test coverage
+coverage/
+
+# Persisted runtime data (rules + alert history)
+app/server/data/
+
+# Editor / OS
+.DS_Store
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
