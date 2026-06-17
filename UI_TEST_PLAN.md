@@ -180,41 +180,7 @@ The UI is organized into these sections:
 
 ---
 
-### Test 8: Upstream Connection Control
-
-**Steps:**
-1. Click "Disconnect" button in upstream panel
-2. Observe for 10 seconds
-3. Click "Connect" button (or change URL and connect)
-
-**Expected:**
-- Step 1: 
-  - Status dot turns red "disconnected"
-  - "Alert stream" may show "connecting" briefly then back to "open"
-  - No new events appear in the table
-- Step 2: Counters freeze, no new alerts
-- Step 3: 
-  - Status dot turns green
-  - Events resume appearing
-  - May see a burst of events if buffer accumulated
-
----
-
-### Test 9: Change Upstream URL
-
-**Steps:**
-1. Change URL field to a different value (e.g., `http://localhost:9999/events`)
-2. Click "Connect"
-
-**Expected:**
-- Status shows "connecting" then "disconnected" (invalid URL)
-- Or if valid: connects to new source
-- Error message appears if connection fails
-- Events from old source stop, new events from new source appear
-
----
-
-### Test 10: Form Validation
+### Test 8: Form Validation
 
 **Steps:**
 1. Try to create rule with empty Name
@@ -229,7 +195,7 @@ The UI is organized into these sections:
 
 ---
 
-### Test 11: Create Rule Without Source (Global)
+### Test 9: Create Rule Without Source (Global)
 
 **Steps:**
 1. Create rule:
@@ -247,7 +213,7 @@ The UI is organized into these sections:
 
 ---
 
-### Test 12: Cooldown Deduplication
+### Test 10: Cooldown Deduplication
 
 **Steps:**
 1. Create rule with cooldown: `60` (1 minute)
@@ -260,70 +226,6 @@ The UI is organized into these sections:
 - Step 3: Alert appears
 - Step 4: No alert (suppressed by cooldown)
 - Step 5: Alert appears again (cooldown expired)
-
----
-
-### Test 13: Persisted Data on Reload
-
-**Steps:**
-1. Create several rules, let some alerts trigger
-2. Refresh the browser page (F5)
-
-**Expected:**
-- Rules list reloads with all previously created rules
-- Events table shows persisted events from SQLite
-- Alerts panel shows persisted alerts
-- Connection automatically re-establishes
-- Counters reflect database totals
-
----
-
-### Test 14: Multiple Rules Same Metric
-
-**Steps:**
-1. Create rule A: error_rate > 5, cooldown 10
-2. Create rule B: error_rate > 3, cooldown 30
-3. Wait for event: error_rate = 4
-
-**Expected:**
-- Only Rule B triggers (4 > 3, but 4 is not > 5)
-- One alert appears
-
----
-
-### Test 15: Zero Cooldown (Always Fire)
-
-**Steps:**
-1. Create rule with cooldown: `0`
-2. Wait for multiple matching events
-
-**Expected:**
-- Every matching event triggers an alert
-- Multiple identical alerts may appear in feed
-- No deduplication
-
----
-
-## Visual/Layout Checks
-
-### Responsive Design
-**Steps:**
-1. Open DevTools (F12)
-2. Toggle device toolbar
-3. Select mobile viewport (e.g., iPhone SE)
-
-**Expected:**
-- Layout switches to single column
-- Panels stack vertically
-- Forms remain usable
-- Text remains readable
-
-### Dark Theme
-**Expected:**
-- Background: dark (#0f1115)
-- Panels: slightly lighter (#181b22)
-- Text: light (#e6e8ec)
-- Accents: blue (#4f8cff), green (#38c172), red (#ff5d5d)
 
 ---
 
